@@ -1,30 +1,49 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:network_image_mock/network_image_mock.dart';
 
 import 'package:hotel_reservation_app/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('LUMA STAY app loads successfully', (WidgetTester tester) async {
+    await mockNetworkImagesFor(() async {
+      await tester.pumpWidget(const LumaStayApp());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+      // Allow delayed room card animations to start and finish.
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+      expect(find.text('Find your next escape.'), findsOneWidget);
+      expect(find.text('Featured Rooms'), findsOneWidget);
+    });
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  testWidgets('Empty reservation form shows validation errors', (
+    WidgetTester tester,
+  ) async {
+    await mockNetworkImagesFor(() async {
+      await tester.pumpWidget(const LumaStayApp());
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      // Scroll to the first room's booking button
+      final bookNowButton = find.text('Book Now').first;
+      await tester.ensureVisible(bookNowButton);
+      await tester.pumpAndSettle();
+
+      // Open reservation form
+      await tester.tap(bookNowButton);
+      await tester.pumpAndSettle();
+
+      // Submit without filling anything
+      await tester.tap(find.text('Confirm Reservation'));
+      await tester.pumpAndSettle();
+
+      // Verify all 4 validation errors
+      expect(find.text('Please enter your full name'), findsOneWidget);
+      expect(find.text('Please enter your email'), findsOneWidget);
+      expect(find.text('Please select check-in date'), findsOneWidget);
+      expect(find.text('Please select check-out date'), findsOneWidget);
+    });
   });
 }
