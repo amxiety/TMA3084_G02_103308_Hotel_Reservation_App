@@ -1,4 +1,3 @@
-
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -337,7 +336,6 @@ class _RoomCardState extends State<RoomCard>
                   ),
                 ],
               ),
-
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -432,11 +430,14 @@ class _ReservationDialogState extends State<ReservationDialog> {
 
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
   final _checkInController = TextEditingController();
   final _checkOutController = TextEditingController();
 
   DateTime? checkInDate;
   DateTime? checkOutDate;
+
+  bool acceptedPolicy = false;
 
   String formatDate(DateTime date) {
     return '${date.day.toString().padLeft(2, '0')}/'
@@ -446,6 +447,7 @@ class _ReservationDialogState extends State<ReservationDialog> {
 
   Future<void> selectDate(bool isCheckIn) async {
     final now = DateTime.now();
+
     final initialDate = isCheckIn
         ? now
         : (checkInDate?.add(const Duration(days: 1)) ?? now);
@@ -503,6 +505,7 @@ class _ReservationDialogState extends State<ReservationDialog> {
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
+    _phoneController.dispose();
     _checkInController.dispose();
     _checkOutController.dispose();
     super.dispose();
@@ -580,13 +583,17 @@ class _ReservationDialogState extends State<ReservationDialog> {
                 ),
                 const SizedBox(height: 22),
 
-                // FULL NAME
+                // FULL NAME — AC3 + AC5
                 TextFormField(
                   controller: _nameController,
-                  decoration: fieldDecoration('Full Name', Icons.person_outline),
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  decoration: fieldDecoration(
+                    'Full Name',
+                    Icons.person_outline,
+                  ),
                   validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Please enter your full name';
+                    if (value == null || value.trim().length < 3) {
+                      return 'Name must have at least 3 characters';
                     }
                     return null;
                   },
@@ -597,13 +604,35 @@ class _ReservationDialogState extends State<ReservationDialog> {
                 TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: fieldDecoration('Email Address', Icons.email_outlined),
+                  decoration: fieldDecoration(
+                    'Email Address',
+                    Icons.email_outlined,
+                  ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
                       return 'Please enter your email';
                     }
-                    if (!RegExp(r'^[^@]+@[^@]+\.[^@]+$').hasMatch(value.trim())) {
+                    if (!RegExp(r'^[^@]+@[^@]+\.[^@]+$')
+                        .hasMatch(value.trim())) {
                       return 'Enter a valid email address';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 15),
+
+                // PHONE NUMBER — AC2
+                TextFormField(
+                  controller: _phoneController,
+                  keyboardType: TextInputType.phone,
+                  decoration: fieldDecoration(
+                    'Phone Number',
+                    Icons.phone_outlined,
+                  ),
+                  validator: (value) {
+                    if (value == null ||
+                        !RegExp(r'^\d{10,11}$').hasMatch(value)) {
+                      return 'Use 10 or 11 digits, numbers only';
                     }
                     return null;
                   },
@@ -646,6 +675,53 @@ class _ReservationDialogState extends State<ReservationDialog> {
                       return 'Check-out must be after check-in';
                     }
                     return null;
+                  },
+                ),
+
+                const SizedBox(height: 15),
+
+                // POLICY ACCEPTANCE
+                FormField<bool>(
+                  initialValue: acceptedPolicy,
+                  validator: (value) {
+                    if (value != true) {
+                      return 'Please accept the reservation policy';
+                    }
+                    return null;
+                  },
+                  builder: (field) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        CheckboxListTile(
+                          contentPadding: EdgeInsets.zero,
+                          controlAffinity: ListTileControlAffinity.leading,
+                          value: field.value ?? false,
+                          activeColor: forestGreen,
+                          title: const Text(
+                            'I accept the reservation policy',
+                            style: TextStyle(fontSize: 13),
+                          ),
+                          onChanged: (value) {
+                            setState(() {
+                              acceptedPolicy = value ?? false;
+                            });
+                            field.didChange(value);
+                          },
+                        ),
+                        if (field.errorText != null)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 12),
+                            child: Text(
+                              field.errorText!,
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.error,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
                   },
                 ),
 
