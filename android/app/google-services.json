@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1016753615150",
+    "project_id": "luma-stay-lab-07",
+    "storage_bucket": "luma-stay-lab-07.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1016753615150:android:31243d10c5e9ba07edcabf",
+        "android_client_info": {
+          "package_name": "com.example.hotel_reservation_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCh6ByTouz4eZl4BQxhQrufNjKvC_mKYMw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

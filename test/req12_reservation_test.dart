@@ -109,9 +109,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Reservation submitted for Deluxe Garden Room!'),
-      findsOneWidget,
-    );
+  find.text('Please log in before making a reservation.'),
+  findsOneWidget,
+);
   });
 
   testWidgets('AC5 - Name error disappears after entering valid name',

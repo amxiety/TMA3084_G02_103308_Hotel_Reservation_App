@@ -1,9 +1,43 @@
-// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 
-void main() {
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import 'firebase_options.dart';
+import 'auth_dialog.dart';
+import 'ai_assistant.dart';
+import 'map_screen.dart';
+
+
+  
+Future<void> main({bool isIntegrationTest = false}) async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Load MapTiler API key during normal app execution.
+  // Integration tests do not open the map screen.
+  if (!isIntegrationTest) {
+    await dotenv.load(fileName: 'assets/.env');
+  }
+
+  // Initialize Firebase for Android or Web.
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  // Activate Firebase App Check on Android only.
+  if (!kIsWeb) {
+    await FirebaseAppCheck.instance.activate(
+      providerAndroid: AndroidDebugProvider(),
+    );
+  }
+
   runApp(const LumaStayApp());
 }
+
 
 const Color forestGreen = Color(0xFF244C3A);
 const Color ivory = Color(0xFFF7F5EF);
@@ -33,10 +67,7 @@ class HotelHomePage extends StatelessWidget {
   void openReservation(BuildContext context, String roomName, String price) {
     showDialog(
       context: context,
-      builder: (_) => ReservationDialog(
-        roomName: roomName,
-        price: price,
-      ),
+      builder: (_) => ReservationDialog(roomName: roomName, price: price),
     );
   }
 
@@ -72,18 +103,84 @@ class HotelHomePage extends StatelessWidget {
                         ),
                       ],
                     ),
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFE5E8DF),
-                        shape: BoxShape.circle,
+                    IconButton(
+                      onPressed: () {
+                        showDialog(
+                          context: context,
+                          builder: (context) => const AuthDialog(),
+                        );
+                      },
+                      style: IconButton.styleFrom(
+                        backgroundColor: const Color(0xFFE5E8DF),
+                        padding: const EdgeInsets.all(10),
                       ),
-                      child: const Icon(Icons.person_outline, color: forestGreen),
+                      icon: const Icon(
+                        Icons.person_outline,
+                        color: forestGreen,
+                      ),
                     ),
                   ],
                 ),
 
                 const SizedBox(height: 25),
+
+const SizedBox(height: 18),
+
+// AI ASSISTANT BUTTON
+SizedBox(
+  width: double.infinity,
+  child: OutlinedButton.icon(
+    onPressed: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const AiAssistantPage(),
+        ),
+      );
+    },
+    icon: const Icon(Icons.auto_awesome),
+    label: const Text('Ask LUMA AI Assistant'),
+    style: OutlinedButton.styleFrom(
+      foregroundColor: forestGreen,
+      side: const BorderSide(color: forestGreen),
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+      ),
+    ),
+  ),
+),
+
+const SizedBox(height: 12),
+
+// MAP BUTTON
+SizedBox(
+  width: double.infinity,
+  child: ElevatedButton.icon(
+    onPressed: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const MapScreen(),
+        ),
+      );
+    },
+    icon: const Icon(Icons.map_outlined),
+    label: const Text('Explore Nearby Hotels'),
+    style: ElevatedButton.styleFrom(
+      backgroundColor: forestGreen,
+      foregroundColor: Colors.white,
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+      ),
+    ),
+  ),
+),
+
+const SizedBox(height: 18),
+
+// HERO SECTION
 
                 // HERO SECTION
                 ClipRRect(
@@ -159,8 +256,7 @@ class HotelHomePage extends StatelessWidget {
                   name: 'Deluxe Garden Room',
                   price: 'RM 280',
                   rating: '4.9',
-                  image:
-                      'https://images.unsplash.com/photo-1611892440504-42a792e24d32',
+                  image: 'https://images.unsplash.com/photo-1611892440504-42a792e24d32',
                   delay: 0,
                   onBook: () =>
                       openReservation(context, 'Deluxe Garden Room', 'RM 280'),
@@ -169,8 +265,7 @@ class HotelHomePage extends StatelessWidget {
                   name: 'Premium Suite',
                   price: 'RM 450',
                   rating: '4.8',
-                  image:
-                      'https://images.unsplash.com/photo-1617104678098-de229db51175',
+                  image: 'https://images.unsplash.com/photo-1617104678098-de229db51175',
                   delay: 200,
                   onBook: () =>
                       openReservation(context, 'Premium Suite', 'RM 450'),
@@ -179,8 +274,7 @@ class HotelHomePage extends StatelessWidget {
                   name: 'Cozy Standard Room',
                   price: 'RM 180',
                   rating: '4.7',
-                  image:
-                      'https://images.unsplash.com/photo-1590490360182-c33d57733427',
+                  image: 'https://images.unsplash.com/photo-1590490360182-c33d57733427',
                   delay: 400,
                   onBook: () =>
                       openReservation(context, 'Cozy Standard Room', 'RM 180'),
@@ -237,16 +331,15 @@ class _RoomCardState extends State<RoomCard>
       duration: const Duration(milliseconds: 700),
     );
 
-    _fadeAnimation = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOut),
-    );
+    _fadeAnimation = Tween<double>(
+      begin: 0,
+      end: 1,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
 
     _slideAnimation = Tween<Offset>(
       begin: const Offset(0, 0.15),
       end: Offset.zero,
-    ).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
-    );
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
 
     Future.delayed(Duration(milliseconds: widget.delay), () {
       if (mounted) _controller.forward();
@@ -355,7 +448,10 @@ class _RoomCardState extends State<RoomCard>
                         ),
                         const Icon(Icons.star, size: 16, color: gold),
                         const SizedBox(width: 4),
-                        Text(widget.rating, style: const TextStyle(fontSize: 13)),
+                        Text(
+                          widget.rating,
+                          style: const TextStyle(fontSize: 13),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 10),
@@ -459,9 +555,9 @@ class _ReservationDialogState extends State<ReservationDialog> {
       lastDate: DateTime(now.year + 2),
       builder: (context, child) {
         return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.fromSeed(seedColor: forestGreen),
-          ),
+          data: Theme.of(
+            context,
+          ).copyWith(colorScheme: ColorScheme.fromSeed(seedColor: forestGreen)),
           child: child!,
         );
       },
@@ -486,20 +582,67 @@ class _ReservationDialogState extends State<ReservationDialog> {
     }
   }
 
-  void submitReservation() {
-    if (_formKey.currentState!.validate()) {
-      Navigator.pop(context);
+  
+Future<void> submitReservation() async {
+  if (!_formKey.currentState!.validate()) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Reservation submitted for ${widget.roomName}!',
-          ),
-          backgroundColor: forestGreen,
-        ),
-      );
-    }
+  // Check Firebase initialization before accessing Authentication
+  if (Firebase.apps.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Please log in before making a reservation.'),
+      ),
+    );
+    return;
   }
+
+  final user = FirebaseAuth.instance.currentUser;
+
+  if (user == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Please log in before making a reservation.'),
+      ),
+    );
+    return;
+  }
+
+  try {
+    await FirebaseFirestore.instance.collection('reservations').add({
+      'customerEmail': user.email,
+      'customerName': _nameController.text.trim(),
+      'phoneNumber': _phoneController.text.trim(),
+      'roomName': widget.roomName,
+      'price': int.parse(widget.price.replaceAll(RegExp(r'[^0-9]'), '')),
+      'checkIn': Timestamp.fromDate(checkInDate!),
+      'checkOut': Timestamp.fromDate(checkOutDate!),
+      'status': 'Confirmed',
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+
+    if (!mounted) return;
+
+    Navigator.pop(context);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Reservation saved for ${widget.roomName}!',
+        ),
+        backgroundColor: forestGreen,
+      ),
+    );
+  } on FirebaseException catch (e) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Failed to save reservation: ${e.message}'),
+        backgroundColor: Colors.red,
+      ),
+    );
+  }
+}
 
   @override
   void dispose() {
@@ -532,9 +675,7 @@ class _ReservationDialogState extends State<ReservationDialog> {
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       child: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.all(22),
@@ -567,10 +708,7 @@ class _ReservationDialogState extends State<ReservationDialog> {
                 const SizedBox(height: 5),
                 Text(
                   widget.roomName,
-                  style: const TextStyle(
-                    color: Colors.grey,
-                    fontSize: 14,
-                  ),
+                  style: const TextStyle(color: Colors.grey, fontSize: 14),
                 ),
                 const SizedBox(height: 5),
                 Text(
