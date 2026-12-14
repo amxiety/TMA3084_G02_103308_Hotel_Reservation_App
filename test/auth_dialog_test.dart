@@ -4,16 +4,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hotel_reservation_app/auth_dialog.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     as flutter_localizations;
+import 'package:material_ui/material_ui.dart' as material_localizations;
+
 
 void main() {
   Future<void> openAuthDialog(WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        localizationsDelegates: const [
-          flutter_localizations.GlobalMaterialLocalizations.delegate,
-          flutter_localizations.GlobalWidgetsLocalizations.delegate,
-          flutter_localizations.GlobalCupertinoLocalizations.delegate,
-        ],
+ localizationsDelegates: const [
+  material_localizations.GlobalMaterialLocalizations.delegate,
+  flutter_localizations.GlobalWidgetsLocalizations.delegate,
+],
         supportedLocales: const [
           Locale('en'),
         ],
