@@ -1,12 +1,22 @@
-
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hotel_reservation_app/auth_dialog.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    as flutter_localizations;
 
 void main() {
   Future<void> openAuthDialog(WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: const [
+          flutter_localizations.GlobalMaterialLocalizations.delegate,
+          flutter_localizations.GlobalWidgetsLocalizations.delegate,
+          flutter_localizations.GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: const [
+          Locale('en'),
+        ],
         home: Builder(
           builder: (context) => Scaffold(
             body: ElevatedButton(
@@ -71,18 +81,17 @@ void main() {
     expect(find.text('Welcome Back'), findsOneWidget);
   });
 
-  testWidgets('AUTH4 - Invalid email displays validation error',
-      (WidgetTester tester) async {
-    await openAuthDialog(tester);
+testWidgets('AUTH4 - Invalid email displays validation error',
+    (WidgetTester tester) async {
+  await openAuthDialog(tester);
 
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Email Address'),
-      'invalid-email',
-    );
+  final emailField = find.byType(TextFormField).first;
 
-    await tester.tap(find.text('Login'));
-    await tester.pumpAndSettle();
+  await tester.enterText(emailField, 'invalid-email');
 
-    expect(find.text('Enter a valid email address'), findsOneWidget);
-  });
+  await tester.tap(find.text('Login'));
+  await tester.pumpAndSettle();
+
+  expect(find.text('Enter a valid email address'), findsOneWidget);
+});
 }
